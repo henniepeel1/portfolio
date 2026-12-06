@@ -88,7 +88,7 @@ body.open #lock{display:none}body:not(.open) #app{display:none}
  <div class="sr" id="live" aria-live="polite"></div>
 </div>
 <script>
-const SALT=Uint8Array.from(atob('rIew76OJpYI6aeZNl90DZA=='),c=>c.charCodeAt(0)),ITER=600000,BUILD='4cc5e1ed';
+const SALT=Uint8Array.from(atob('DphDcN6wFKv/VBzWoCsnMA=='),c=>c.charCodeAt(0)),ITER=600000,BUILD='711bb13f';
 const $=id=>document.getElementById(id);
 let key=null,S=[],F=[],i=0,tk=0;const loaded={};
 async function deriveKey(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])}
@@ -142,7 +142,7 @@ function start(){
   else if(k==='Escape'&&narrow()){setPanel(false)}
  });
  addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1),10);if(n>0&&n-1!==i)go(n-1)});
- setPanel(!narrow());
+ setPanel(false);
  const n=parseInt(location.hash.slice(1),10);
  document.body.classList.add('open');
  go(n>0?n-1:0).then(()=>{F.forEach((f,k)=>setTimeout(()=>ensure(k).catch(()=>{}),400*k))});
