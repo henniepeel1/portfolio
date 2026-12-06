@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Portfolio</title>
+<style>
+
+:root{--panel:#2c2c2c;--line:#444;--blue:#2f80ed;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;color:#fff;font:13px/1.4 var(--ui);overflow:hidden}
+#app{display:flex;height:100vh;height:100dvh;position:relative}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#panel{width:290px;flex:none;background:var(--panel);display:flex;flex-direction:column;border-right:1px solid #000;z-index:5;transition:margin-left .2s}
+#app.closed #panel{margin-left:-290px}
+#panel header{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 24px;height:60px;border-bottom:1px solid var(--line);flex:none}
+#panel h1{font-size:13px;font-weight:600;margin:0}
+.x{background:none;border:0;padding:10px;border-radius:6px;display:grid;place-items:center}.x:hover{background:#3a3a3a}
+#flows{list-style:none;margin:0;padding:12px 0;border-bottom:1px solid var(--line);overflow:auto}
+#flows button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;text-align:left;padding:10px 20px 10px 24px;color:#d6d6d6}
+#flows button:hover{background:#383838}
+#flows [aria-current=true]{color:#fff;font-weight:600}
+#flows .ck{width:12px;flex:none;visibility:hidden}#flows [aria-current=true] .ck{visibility:visible}
+#flows .n{margin-left:auto;color:#8a8a8a;font-weight:400;font-variant-numeric:tabular-nums}
+#where{padding:18px 24px;color:#bbb}
+#hint{margin-top:auto;padding:18px 24px;color:#8a8a8a;font-size:12px}
+#stage{flex:1;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative}
+#progress{position:absolute;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:2;transition:width .2s}
+#view{padding:16px;min-height:0;cursor:pointer;touch-action:pan-y}
+#slide{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px 14px}
+#bar>div{flex:1;display:flex}#bar>div:last-child{justify-content:flex-end}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px}
+.btn:hover:not(:disabled){background:#3a3a3a}.btn:disabled{opacity:.35;cursor:default}
+#mid{display:flex;align-items:center;gap:10px}
+#count{min-width:84px;text-align:center;color:#ccc;font-variant-numeric:tabular-nums}
+#turn{display:none;text-align:center;color:#999;padding:0 16px 4px;font-size:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:900px){
+ #panel{position:absolute;inset:0 auto 0 0;width:min(300px,86vw);margin:0!important;transition:transform .2s;box-shadow:6px 0 24px #000a}
+ #app.closed #panel{transform:translateX(-100%);box-shadow:none}
+ #view{padding:8px}
+}
+@media(max-width:900px) and (orientation:portrait){#turn{display:block}}
+@media(max-width:520px){#bar .btn.lbl span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#lock{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#333;z-index:20}
+body.open #lock{display:none}body:not(.open) #app{display:none}
+#lock form{width:100%;max-width:360px}
+#lock h1{font-size:26px;font-weight:600;margin:0 0 8px}
+#lock p{margin:0 0 20px;color:#c8c8c8;font-size:15px}
+#lock .row{display:flex;gap:8px}
+#lock input{flex:1;min-width:0;background:#262626;border:1px solid #5a5a5a;border-radius:6px;color:#fff;font:inherit;font-size:16px;padding:11px 12px}
+#lock input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#lock .go{width:100%;margin-top:12px;background:var(--blue);border-color:var(--blue);font-weight:600;padding:11px 14px;font-size:15px}
+#lock .go:hover:not(:disabled){background:#3b8cf5}
+#err{color:#ff9b8f;min-height:22px;margin:10px 0 0;font-size:14px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;pointer-events:none}
+#view{position:relative}[hidden]{display:none!important}
+#lockbtn{background:none;border:0;padding:0;color:#8a8a8a;text-decoration:underline;font-size:12px;margin-top:10px}
+</style></head>
+<body>
+<section id="lock"><form id="lf" autocomplete="on">
+ <h1>Hennie’s portfolio</h1>
+ <p>Please enter the password you were given.</p>
+ <div class="row"><input id="pw" type="password" name="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Password" aria-describedby="err" autofocus><button type="button" class="btn" id="show" aria-pressed="false">Show</button></div>
+ <button class="btn go" id="unlock" type="submit">Unlock</button>
+ <div id="err" role="alert"></div>
+</form></section>
+<div id="app" class="closed">
+ <aside id="panel" aria-label="Menu">
+  <header><h1>Menu</h1><button class="x" id="close" aria-label="Close menu"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="1.4"><path d="M1 1l12 12M13 1L1 13"/></svg></button></header>
+  <ul id="flows"></ul>
+  <div id="where"></div>
+  <div id="hint">← → to move between slides<br>F to show or hide the menu<br><button id="lockbtn">Lock</button></div>
+ </aside>
+ <main id="stage">
+  <div id="progress"></div>
+  <div id="view"><img id="slide" alt="" draggable="false"><div id="loading" hidden>Loading…</div></div>
+  <div id="turn">Turn your phone sideways for a bigger view</div>
+  <div id="bar">
+   <div><button class="btn lbl" id="menu" aria-expanded="false" aria-controls="panel">☰ <span>Menu</span></button></div>
+   <div id="mid"><button class="btn" id="prev" aria-label="Previous slide">←</button><span id="count" aria-hidden="true"></span><button class="btn" id="next" aria-label="Next slide">→</button></div>
+   <div><button class="btn" id="full" aria-label="Full screen">⛶</button></div>
+  </div>
+ </main>
+ <div class="sr" id="live" aria-live="polite"></div>
+</div>
+<script>
+const SALT=Uint8Array.from(atob('rIew76OJpYI6aeZNl90DZA=='),c=>c.charCodeAt(0)),ITER=600000,BUILD='4cc5e1ed';
+const $=id=>document.getElementById(id);
+let key=null,S=[],F=[],i=0,tk=0;const loaded={};
+async function deriveKey(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])}
+const dec=(k,buf)=>{const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12))};
+async function getBin(n){const r=await fetch('d/'+n+'?v='+BUILD);if(!r.ok)throw new Error('missing '+n);return r.arrayBuffer()}
+async function unlock(pw){
+ const k=await deriveKey(pw);const raw=await getBin('m.bin');let meta;
+ try{meta=JSON.parse(new TextDecoder().decode(await dec(k,raw)))}catch(e){const w=new Error('wrong');w.wrong=true;throw w}
+ key=k;F=meta.flows;S=meta.slides.map(s=>({f:s.f,a:s.a,u:null}));return true;
+}
+function ensure(f){return loaded[f]||(loaded[f]=(async()=>{
+ const ab=await dec(key,await getBin('f'+f+'.bin'));const dv=new DataView(ab);const n=dv.getUint32(0);
+ let off=4+4*n;const idx=S.map((s,k)=>k).filter(k=>S[k].f===f);
+ for(let j=0;j<n;j++){const len=dv.getUint32(4+4*j);S[idx[j]].u=URL.createObjectURL(new Blob([ab.slice(off,off+len)],{type:'image/webp'}));off+=len}
+})())}
+const img=$('slide'),app=$('app');
+const narrow=()=>matchMedia('(max-width:900px)').matches;
+const ck='<svg class="ck" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.6"><path d="M1.5 6.5l3 3 6-7"/></svg>';
+function setPanel(open){app.classList.toggle('closed',!open);$('menu').setAttribute('aria-expanded',open)}
+async function go(n){
+ n=Math.max(0,Math.min(S.length-1,n));i=n;const s=S[n],f=F[s.f],my=++tk;
+ $('count').textContent=(n+1)+' / '+S.length;$('prev').disabled=n===0;$('next').disabled=n===S.length-1;
+ $('progress').style.width=((n+1)/S.length*100)+'%';
+ document.querySelectorAll('#flows button').forEach(b=>b.setAttribute('aria-current',b.dataset.f==s.f));
+ $('where').textContent='Slide '+(n-f.start+1)+' of '+f.count+' in this flow';
+ $('live').textContent='Slide '+(n+1)+' of '+S.length+', '+f.name;
+ try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+ if(!s.u){$('loading').hidden=false;try{await ensure(s.f)}catch(e){$('loading').textContent='Could not load this section. Check your connection and try again.';return}if(my!==tk)return}
+ $('loading').hidden=true;img.src=s.u;img.alt=s.a||('Slide '+(n+1));
+ for(const k of[n-1,n+1,n+2]) if(S[k]&&S[k].u) new Image().src=S[k].u;
+}
+let started=false;
+function start(){
+ if(started)return;started=true;
+ $('flows').innerHTML=F.map((f,k)=>`<li><button data-f="${k}">${ck}<span>${f.name}</span><span class="n">${f.count}</span></button></li>`).join('');
+ document.querySelectorAll('#flows button').forEach(b=>b.onclick=()=>{go(F[b.dataset.f].start);if(narrow())setPanel(false)});
+ $('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+ $('close').onclick=()=>setPanel(false);$('menu').onclick=()=>setPanel(app.classList.contains('closed'));
+ $('lockbtn').onclick=()=>{try{sessionStorage.removeItem('pf')}catch(e){}location.hash='';location.reload()};
+ if(document.fullscreenEnabled){$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}else $('full').hidden=true;
+ let sx=0,sy=0,swiped=false;const v=$('view');
+ v.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
+ v.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){swiped=true;go(i+(dx<0?1:-1))}});
+ v.addEventListener('click',e=>{if(swiped){swiped=false;return}const r=v.getBoundingClientRect();go(e.clientX-r.left<r.width*.3?i-1:i+1)});
+ addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('open')||e.metaKey||e.ctrlKey||e.altKey)return;const btn=e.target.closest&&e.target.closest('button');const k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||k==='ArrowDown'||(k===' '&&!btn)){e.preventDefault();go(i+1)}
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='ArrowUp'){e.preventDefault();go(i-1)}
+  else if(k==='Home'){e.preventDefault();go(0)}else if(k==='End'){e.preventDefault();go(S.length-1)}
+  else if(k==='f'||k==='F'){setPanel(app.classList.contains('closed'))}
+  else if(k==='Escape'&&narrow()){setPanel(false)}
+ });
+ addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1),10);if(n>0&&n-1!==i)go(n-1)});
+ setPanel(!narrow());
+ const n=parseInt(location.hash.slice(1),10);
+ document.body.classList.add('open');
+ go(n>0?n-1:0).then(()=>{F.forEach((f,k)=>setTimeout(()=>ensure(k).catch(()=>{}),400*k))});
+}
+const form=$('lf'),pw=$('pw'),err=$('err'),btn=$('unlock');
+$('show').onclick=()=>{const show=pw.type==='password';pw.type=show?'text':'password';$('show').textContent=show?'Hide':'Show';$('show').setAttribute('aria-pressed',show)};
+async function attempt(text,silent){
+ btn.disabled=true;btn.textContent='Unlocking…';err.textContent='';
+ try{await unlock(text);try{sessionStorage.setItem('pf',text)}catch(e){}start()}
+ catch(e){if(silent){try{sessionStorage.removeItem('pf')}catch(x){}}else err.textContent=e.wrong?'That password didn’t work. Check for typos or extra spaces and try again.':'Couldn’t load the portfolio. Check your connection and try again.';pw.focus();pw.select()}
+ finally{btn.disabled=false;btn.textContent='Unlock'}
+}
+form.addEventListener('submit',e=>{e.preventDefault();const t=pw.value.trim();if(!t){err.textContent='Please enter the password.';return}attempt(t,false)});
+let saved=null;try{saved=sessionStorage.getItem('pf')}catch(e){}
+if(saved)attempt(saved,true);
+</script></body></html>
