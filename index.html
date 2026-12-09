@@ -58,6 +58,8 @@ body.open #lock{display:none}body:not(.open) #app{display:none}
 #err{color:#ff9b8f;min-height:22px;margin:10px 0 0;font-size:14px}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;pointer-events:none}
 #view{position:relative}[hidden]{display:none!important}
+#hot a{position:absolute;display:block;border-radius:4px;cursor:pointer}
+#hot a:hover{background:#ffffff1f}#hot a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #lockbtn{background:none;border:0;padding:0;color:#8a8a8a;text-decoration:underline;font-size:12px;margin-top:10px}
 </style></head>
 <body>
@@ -77,7 +79,7 @@ body.open #lock{display:none}body:not(.open) #app{display:none}
  </aside>
  <main id="stage">
   <div id="progress"></div>
-  <div id="view"><img id="slide" alt="" draggable="false"><div id="loading" hidden>Loading…</div></div>
+  <div id="view"><img id="slide" alt="" draggable="false"><div id="hot"></div><div id="loading" hidden>Loading…</div></div>
   <div id="turn">Turn your phone sideways for a bigger view</div>
   <div id="bar">
    <div><button class="btn lbl" id="menu" aria-expanded="false" aria-controls="panel">☰ <span>Menu</span></button></div>
@@ -88,7 +90,7 @@ body.open #lock{display:none}body:not(.open) #app{display:none}
  <div class="sr" id="live" aria-live="polite"></div>
 </div>
 <script>
-const SALT=Uint8Array.from(atob('DphDcN6wFKv/VBzWoCsnMA=='),c=>c.charCodeAt(0)),ITER=600000,BUILD='711bb13f';
+const SALT=Uint8Array.from(atob('nH6uXjRJejf/R6JI0DOalg=='),c=>c.charCodeAt(0)),ITER=600000,BUILD='0b01f8a9';
 const $=id=>document.getElementById(id);
 let key=null,S=[],F=[],i=0,tk=0;const loaded={};
 async function deriveKey(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])}
@@ -97,19 +99,27 @@ async function getBin(n){const r=await fetch('d/'+n+'?v='+BUILD);if(!r.ok)throw 
 async function unlock(pw){
  const k=await deriveKey(pw);const raw=await getBin('m.bin');let meta;
  try{meta=JSON.parse(new TextDecoder().decode(await dec(k,raw)))}catch(e){const w=new Error('wrong');w.wrong=true;throw w}
- key=k;F=meta.flows;S=meta.slides.map(s=>({f:s.f,a:s.a,u:null}));return true;
+ key=k;F=meta.flows;S=meta.slides.map(s=>({f:s.f,a:s.a,l:s.l||null,u:null}));return true;
 }
 function ensure(f){return loaded[f]||(loaded[f]=(async()=>{
  const ab=await dec(key,await getBin('f'+f+'.bin'));const dv=new DataView(ab);const n=dv.getUint32(0);
  let off=4+4*n;const idx=S.map((s,k)=>k).filter(k=>S[k].f===f);
  for(let j=0;j<n;j++){const len=dv.getUint32(4+4*j);S[idx[j]].u=URL.createObjectURL(new Blob([ab.slice(off,off+len)],{type:'image/webp'}));off+=len}
 })())}
-const img=$('slide'),app=$('app');
+const img=$('slide'),app=$('app'),hot=$('hot');
+function layoutLinks(){
+ hot.replaceChildren();const s=S[i];if(!s||!s.l||!img.naturalWidth||!img.complete)return;
+ const vr=$('view').getBoundingClientRect(),ir=img.getBoundingClientRect(),sc=Math.min(ir.width/img.naturalWidth,ir.height/img.naturalHeight);
+ const dw=img.naturalWidth*sc,dh=img.naturalHeight*sc,ox=ir.left-vr.left+(ir.width-dw)/2,oy=ir.top-vr.top+(ir.height-dh)/2;
+ for(const l of s.l){const a=document.createElement('a');a.href=l.href;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',l.label+' (opens in a new tab)');
+  a.style.cssText=`left:${ox+l.x*dw}px;top:${oy+l.y*dh}px;width:${l.w*dw}px;height:${l.h*dh}px`;hot.append(a)}
+}
+img.addEventListener('load',layoutLinks);new ResizeObserver(layoutLinks).observe(img);
 const narrow=()=>matchMedia('(max-width:900px)').matches;
 const ck='<svg class="ck" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.6"><path d="M1.5 6.5l3 3 6-7"/></svg>';
 function setPanel(open){app.classList.toggle('closed',!open);$('menu').setAttribute('aria-expanded',open)}
 async function go(n){
- n=Math.max(0,Math.min(S.length-1,n));i=n;const s=S[n],f=F[s.f],my=++tk;
+ n=Math.max(0,Math.min(S.length-1,n));i=n;const s=S[n],f=F[s.f],my=++tk;hot.replaceChildren();
  $('count').textContent=(n+1)+' / '+S.length;$('prev').disabled=n===0;$('next').disabled=n===S.length-1;
  $('progress').style.width=((n+1)/S.length*100)+'%';
  document.querySelectorAll('#flows button').forEach(b=>b.setAttribute('aria-current',b.dataset.f==s.f));
@@ -117,7 +127,7 @@ async function go(n){
  $('live').textContent='Slide '+(n+1)+' of '+S.length+', '+f.name;
  try{history.replaceState(null,'','#'+(n+1))}catch(e){}
  if(!s.u){$('loading').hidden=false;try{await ensure(s.f)}catch(e){$('loading').textContent='Could not load this section. Check your connection and try again.';return}if(my!==tk)return}
- $('loading').hidden=true;img.src=s.u;img.alt=s.a||('Slide '+(n+1));
+ $('loading').hidden=true;if(img.src!==s.u)img.src=s.u;else layoutLinks();img.alt=s.a||('Slide '+(n+1));
  for(const k of[n-1,n+1,n+2]) if(S[k]&&S[k].u) new Image().src=S[k].u;
 }
 let started=false;
@@ -132,7 +142,7 @@ function start(){
  let sx=0,sy=0,swiped=false;const v=$('view');
  v.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
  v.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){swiped=true;go(i+(dx<0?1:-1))}});
- v.addEventListener('click',e=>{if(swiped){swiped=false;return}const r=v.getBoundingClientRect();go(e.clientX-r.left<r.width*.3?i-1:i+1)});
+ v.addEventListener('click',e=>{if(e.target.closest('a'))return;if(swiped){swiped=false;return}const r=v.getBoundingClientRect();go(e.clientX-r.left<r.width*.3?i-1:i+1)});
  addEventListener('keydown',e=>{
   if(!document.body.classList.contains('open')||e.metaKey||e.ctrlKey||e.altKey)return;const btn=e.target.closest&&e.target.closest('button');const k=e.key;
   if(k==='ArrowRight'||k==='PageDown'||k==='ArrowDown'||(k===' '&&!btn)){e.preventDefault();go(i+1)}
